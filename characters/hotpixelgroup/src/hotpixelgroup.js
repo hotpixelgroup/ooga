@@ -3,11 +3,72 @@
   const BL = window.BL;
   const { makeVox, voxelGeometry, bevelBox, merge, moved, turnedZ, geometry, pushVert, face } = BL.models;
   const { hexToRgb } = BL.math;
+  const { createNode, addChild } = BL.scene;
   const GREEN = "#1bcd6e", CHARCOAL = "#191919";
   const CLUB_PALETTE = ["#262a29", "#555d58", "#a5b3ae"].map(hexToRgb);
 
   const GRAPHITE = "#292c33", CREAM = "#e8debf";
   const JADE = "#16854d", DEEP_JADE = "#124632";
+
+  // The honey badger: charcoal coat, silver mantle edged in Hot Pixel green, ember eyes, long claws.
+  const BADGER = ["#191919", "#232323", "#b8bebc", "#8f9694", GREEN, "#ff801c", "#070707", "#f1ece0", "#d6d0bd"].map(hexToRgb);
+  const B = { coat: 0, sheen: 1, silver: 2, silverDk: 3, green: 4, eye: 5, nose: 6, fang: 7, claw: 8 }, BU = 0.025;
+  const BADGER_GLOW = { [B.green]: 0.3, [B.eye]: 1.2 };
+  const coat = (x, y, z) => ((x * 73 + y * 37 + z * 19 + 999) % 5 === 0 ? B.sheen : B.coat);
+  const edge = (x, y, z, x0, x1, y0, y1, z0, z1) => (x === x0 || x === x1) + (y === y0 || y === y1) + (z === z0 || z === z1) >= 2;
+  const badgerBody = () => {
+    const v = makeVox();
+    v.fill(-5, 4, 6, 12, -11, 8, (x, y, z) => {
+      if (edge(x, y, z, -5, 4, 6, 12, -11, 8)) return null;
+      if (y === 12) return (x + z + 40) % 4 === 0 ? B.silverDk : B.silver;
+      if (y === 11 && (x === -5 || x === 4)) return B.green;
+      return coat(x, y, z);
+    });
+    v.fill(-4, 3, 13, 13, -1, 7, (x, y, z) => edge(x, y, z, -4, 3, 0, 13, -1, 7) ? null : B.silver);
+    v.fill(-4, 3, 7, 12, 9, 12, (x, y, z) => {
+      if (edge(x, y, z, -4, 3, 7, 12, 9, 12)) return null;
+      if (y === 12) return B.silver;
+      if (y === 11 && (x === -4 || x === 3)) return B.green;
+      return coat(x, y, z);
+    });
+    v.fill(-3, 2, 7, 11, 13, 14, (x, y) => y === 11 ? B.green : B.coat);
+    v.fill(-2, 1, 7, 9, 15, 16, B.coat);
+    v.fill(-1, 0, 9, 9, 16, 17, B.nose);
+    for (const x of [-2, 1]) v.set(x, 6, 16, B.fang);
+    for (const [a, b] of [[-3, -2], [2, 1]]) { v.set(a, 10, 14, B.eye); v.set(b, 10, 14, B.eye); v.set(a, 10, 15, B.coat); }
+    for (const x of [-4, 3]) v.fill(x, x, 13, 13, 9, 10, B.coat);
+    return v;
+  };
+  const badgerLeg = (front) => {
+    const v = makeVox();
+    v.fill(-1, 1, -6, -1, -1, 1, (x, y, z) => coat(x, y, z));
+    v.fill(-1, 1, -6, -6, 2, 2, B.coat);
+    for (const x of [-1, 0, 1]) v.fill(x, x, -6, -6, 3, front ? 4 : 3, B.claw);
+    return v;
+  };
+  const badgerTail = () => {
+    const v = makeVox();
+    [[0, 0], [1, -1], [1, -2], [2, -3], [3, -4]].forEach(([y, z], i) => {
+      const c = i === 4 ? B.green : B.coat;
+      v.set(0, y, z, c);
+      if (i < 3) { v.set(-1, y, z, c); v.set(0, y + 1, z, B.silver); v.set(-1, y + 1, z, B.silver); }
+    });
+    return v;
+  };
+  const badger = (k) => {
+    const g = (vox, origin) => voxelGeometry(vox, { unit: BU, palette: BADGER, origin, emissive: BADGER_GLOW });
+    const node = createNode({ position: { x: 0.75 * k.h, y: -k.legH, z: -0.15 * k.h }, geometry: g(badgerBody()) });
+    const fore = g(badgerLeg(true), { x: 0, y: 0, z: 0 }), hind = g(badgerLeg(false), { x: 0, y: 0, z: 0 });
+    node.legs = [[-4, 5, fore], [3, 5, fore], [-4, -8, hind], [3, -8, hind]].map(([x, z, geo]) => {
+      const n = createNode({ position: { x: x * BU, y: 6 * BU, z: z * BU }, geometry: geo });
+      addChild(node, n);
+      return n;
+    });
+    node.tail = createNode({ position: { x: 0, y: 11 * BU, z: -11.5 * BU }, geometry: g(badgerTail(), { x: -BU / 2, y: -BU / 2, z: -BU / 2 }) });
+    addChild(node, node.tail);
+    node.packAt = { y: 14 * BU, z: -2 * BU, scale: 0.5 };
+    return node;
+  };
 
   // Sampled from the Hot Pixel Group website's logo-flame.svg.
   const FLAME = [
@@ -128,7 +189,7 @@
       noPupils: true,
       fur: CHARCOAL,
       height: 1.08,
-      eyeColor: "#ff801c",
+      eyeColor: "#1bcd6e",
       eyeGlow: 1,
       face: "nose",
       hatY: 9,
@@ -144,6 +205,10 @@
       ]
     },
     dress: {
+      extras(k) {
+        k.parts.dog = badger(k);
+        addChild(k.root, k.parts.dog);
+      },
       model(k) {
         const H = BL.heroBody, S = H.trunk(false), u = k.u;
         const body = H.build(k, {
@@ -235,12 +300,12 @@
         v.fill(1, 5, 6, 6, 1, 4, k.P.skin);
       },
       eyes(k, v) {
-        const orange = k.color(k.traits.eyeColor), core = k.color("#ffd054");
-        k.headEmissive = { [orange]: 1, [core]: 1 };
+        const iris = k.color(k.traits.eyeColor);
+        k.headEmissive = { [iris]: 1 };
         k.lid = k.P.skinDk;
         for (const [outer, inner] of [[1, 2], [5, 4]]) {
           for (const x of [outer, inner]) {
-            v.set(x, 3, 5, x === inner ? core : orange);
+            v.set(x, 3, 5, iris);
             k.eyeCells.push([x, 3]);
             v.set(x, 4, 6, k.P.hair);
           }
