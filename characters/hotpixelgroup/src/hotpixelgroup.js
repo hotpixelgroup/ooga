@@ -1,13 +1,13 @@
 (() => {
   "use strict";
   const BL = window.BL;
-  const { makeVox, voxelGeometry, bevelBox, merge, moved, turnedZ, geometry, pushVert, face } = BL.models;
+  const { makeVox, voxelGeometry, bevelBox, merge, moved, turnedZ, geometry } = BL.models;
   const { hexToRgb } = BL.math;
   const { createNode, addChild } = BL.scene;
   const GREEN = "#1bcd6e", CHARCOAL = "#191919";
   const CLUB_PALETTE = ["#262a29", "#555d58", "#a5b3ae"].map(hexToRgb);
 
-  const GRAPHITE = "#292c33", CREAM = "#e8debf";
+  const GRAPHITE = "#292c33";
   const JADE = "#16854d", DEEP_JADE = "#124632";
 
   // A bristling black cat, on the island's four-legged companion rig.
@@ -195,22 +195,6 @@
     ".........#############...........",
     "...........########.............."
   ];
-
-  // The central upper-back panel is flat, with the ink just above its surface.
-  const backTattoo = (u) => {
-    const ink = geometry(), color = hexToRgb("#16623c"), pixel = 0.067 * u;
-    const halfWidth = FLAME[0].length / 2;
-    for (let row = 0; row < FLAME.length; row++) {
-      const top = 7.28 * u - row * pixel;
-      for (const run of FLAME[row].matchAll(/#+/g)) {
-        const x = (halfWidth - run.index) * pixel, end = x - run[0].length * pixel;
-        const z = -2.014 * u;
-        face(ink, [pushVert(ink, end, top, z), pushVert(ink, x, top, z),
-          pushVert(ink, x, top - pixel, z), pushVert(ink, end, top - pixel, z)], color);
-      }
-    }
-    return ink;
-  };
 
   // A white/cyan faceted fist: palm, four folded fingers and a crossing thumb.
   // Opaque facets keep the diamond readable in both renderers without a new material.
@@ -434,6 +418,50 @@
       ]
     },
     dress: {
+      hatNodes(k) {
+        // One removable mesh on the same quarter-cell grid as the face.
+        const palette = ["#95162a", "#c31c30", "#e32935", "#fc4941", "#bec8d6", "#eeeae0", "#fffaf0"];
+        const [wine, ruby, red, bright, grey, wool, snow] = palette.map((_, i) => i);
+        const grid = { x0: -18, y0: 20, z0: -17, nx: 48, ny: 28, nz: 34 };
+        grid.cells = new Uint16Array(grid.nx * grid.ny * grid.nz);
+        // Rounded courses of cloth, with the tip folding back down over one ear.
+        const layer = (x, y, z, w, d, cut, color, side = color) => {
+          for (let i = -w; i < w; i++) {
+            const edge = Math.min(i + w, w - i - 1);
+            const r = Math.max(1, d - Math.max(0, cut - edge));
+            const at = ((x + i - grid.x0) * grid.ny + y - grid.y0) * grid.nz + z - grid.z0;
+            grid.cells.fill(1 + (edge < cut ? side : color), at - r, at + r);
+          }
+        };
+        for (const [y, x, w, d] of [
+          [28, 0, 15, 13], [30, 0, 15, 13], [32, 1, 14, 12], [34, 2, 13, 11],
+          [36, 4, 12, 10], [38, 6, 11, 9], [40, 9, 10, 8], [42, 11, 9, 6], [44, 12, 6, 4]
+        ]) {
+          layer(x, y, 0, w, d, 4, red, ruby);
+          layer(x, y + 1, 0, w, d, 4, y === 28 ? wine : y === 44 ? bright : red, ruby);
+        }
+        for (let i = 0; i < 10; i++) {
+          const r = 6 - Math.floor(i / 2);
+          layer(16 + Math.round(i * 0.78), 43 - i, 2 + (i >> 1), r, r, 2, red, ruby);
+        }
+        // Rolled fleece with a scalloped lower edge and a cool shadow underneath.
+        for (let y = 21; y <= 28; y++) {
+          const inset = y === 21 || y === 28 ? 1 : 0;
+          layer(0, y, 0, 17 - inset, 16 - inset, 5, y === 21 ? grey : y < 26 ? wool : snow);
+        }
+        for (let x = -9; x <= 9; x += 6) {
+          layer(x, 21, 0, 2, 16, 0, wool);
+          layer(x, 27, 0, 2, 17, 0, snow);
+          layer(x, 26, 0, 2, 17, 0, wool);
+        }
+        // Snowball at the end of the fold.
+        for (let i = -5; i <= 5; i++) {
+          const r = [6, 6, 5, 5, 4, 2][Math.abs(i)];
+          layer(23, 30 + i, 6, r, r, r > 3 ? 3 : 1, i < -3 ? grey : i < 1 ? wool : snow);
+        }
+        const hat = voxelGeometry({ box: () => grid }, { unit: k.u / 4, rects: true, palette });
+        addChild(k.parts.head, createNode({ geometry: hat }));
+      },
       extras(k) {
         k.parts.dog = cat(k);
         addChild(k.root, k.parts.dog);
@@ -654,60 +682,6 @@
         v.set(5, -1, -2, edge);
         v.fill(1, 2, 1, 1, -3, -3, cloth);
         v.set(1, 0, -3, edge);
-      },
-      gear(k) {
-        if (BL.models.STYLE === "R") return;
-        const { u, parts } = k;
-        const plate = (x, y, z, w, h, d, color, angle = 0) => {
-          const geo = bevelBox({ w: w * u, h: h * u, d: d * u, color });
-          if (angle) turnedZ(geo, angle);
-          return moved(geo, x * u, y * u, z * u);
-        };
-
-        // A single length of folded cloth crosses the chest, turns over the
-        // bare left shoulder and trails behind the opposite hip.
-        const sash = geometry();
-        const folds = [
-          [[-4.65, 0.4, 2.45], [-4.18, 1.6, 3.40], [-4.35, 3.4, 2.70]],
-          [[-2.20, 1.2, 3.26], [-2.50, 2.8, 3.58], [-3.74, 4.0, 3.16]],
-          [[0.35, 3.6, 2.30], [-0.15, 4.8, 2.66], [-1.62, 5.9, 2.26]],
-          [[4.38, 7.2, 2.18], [3.68, 7.9, 2.55], [2.00, 8.1, 2.18]],
-          [[4.94, 7.8, -1.55], [3.74, 8.40, -1.85], [2.03, 8.18, -1.85]],
-          [[4.90, 4.5, -2.63], [3.05, 5.20, -3.43], [1.69, 5.5, -2.60]],
-          [[1.85, 0.8, -3.63], [0.38, 1.9, -4.34], [-1.53, 2.3, -3.63]],
-          [[-2.0, -3.8, -4.22], [-3.20, -2.55, -5.04], [-4.75, -1.75, -4.32]]
-        ].map(row => row.map(([x, y, z]) => pushVert(sash, x * u, y * u, z * u)));
-        for (let i = 1; i < folds.length; i++) {
-          for (let j = 0; j < 2; j++) {
-            const quad = [folds[i - 1][j], folds[i][j], folds[i][j + 1], folds[i - 1][j + 1]];
-            face(sash, quad, hexToRgb(j ? JADE : GREEN));
-            face(sash, quad.slice().reverse(), hexToRgb(DEEP_JADE));
-          }
-        }
-        parts.torso.geometry = merge(parts.torso.geometry, sash, backTattoo(u),
-          plate(2.72, 6.91, 2.66, 1.70, 1.53, 0.36, GREEN, -0.43),
-          plate(2.72, 6.91, 2.87, 1.10, 0.88, 0.15, DEEP_JADE, -0.43)
-        );
-
-        // Dress the shared voxel limbs at their native shoulder and hip pivots.
-        const cuff = plate(0, -7.6, 0, 3.35, 1.18, 3.35, CHARCOAL);
-        const trouser = k.color(CHARCOAL), boot = k.color(GRAPHITE), sole = k.color(DEEP_JADE);
-        for (const side of [-1, 1]) {
-          const right = side < 0;
-          const arm = right ? parts.armR : parts.armL;
-          arm.geometry = merge(arm.geometry, cuff);
-          const v = makeVox();
-          v.fill(0, 3, 2, 4, 0, 3, trouser);
-          v.fill(0, 3, 1, 1, 0, 5, boot);
-          v.fill(0, 3, 0, 0, 0, 5, sole);
-          v.fill(0, 3, 1, 1, 4, 5, k.color(JADE));
-          v.fill(1, 2, 2, 2, 4, 4, k.color(GREEN));
-          const shoe = k.vg(v, { x: -2 * u, y: -5 * u, z: -2.5 * u });
-          if (right) parts.legR.geometry = merge(shoe,
-            plate(0, -1.0, -0.5, 4.16, 0.83, 4.16, CREAM),
-            plate(-1.16, -1.0, 1.65, 0.95, 0.86, 0.24, GRAPHITE));
-          else parts.legL.geometry = shoe;
-        }
       }
     }
   });
