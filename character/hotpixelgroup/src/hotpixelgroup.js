@@ -140,62 +140,6 @@
     return node;
   };
 
-  // The tilted Bitcoin silhouette from the island hearth, sampled for the cloak.
-  const BITCOIN = [
-    "....................##..................",
-    "...................####.................",
-    "...................####....###..........",
-    "...................####....####.........",
-    "...................###.....###..........",
-    "...........####...####....####..........",
-    "..........############....####..........",
-    "..........#############...####..........",
-    "..........###################...........",
-    "............##################..........",
-    "..............###################.......",
-    "..............#####################.....",
-    "..............######################....",
-    "..............#######...#############...",
-    "..............#######......###########..",
-    ".............########........#########..",
-    ".............#######...........########.",
-    ".............#######...........########.",
-    ".............#######............#######.",
-    "............########............#######.",
-    "............########............#######.",
-    "............#######............########.",
-    "............##########........########..",
-    "...........###########################..",
-    "...........##########################...",
-    "...........#########################....",
-    "...........#######################......",
-    "..........######################........",
-    "..........########...#############......",
-    "..........#######.......###########.....",
-    "..........#######.........#########.....",
-    ".........########..........#########....",
-    ".........########...........########....",
-    ".........#######.............########...",
-    ".........#######..............#######...",
-    "........########..............#######...",
-    "........########..............#######...",
-    "...############..............########...",
-    "..#############.............########....",
-    "..#################.......##########....",
-    ".##################################.....",
-    "....###############################.....",
-    "........##########################......",
-    ".........########################.......",
-    ".........####...###############.........",
-    ".........###.....###########............",
-    "........####....####....................",
-    "........####....####....................",
-    "........####....####....................",
-    "........###.....###.....................",
-    "...............####.....................",
-    ".................##....................."
-  ];
-
   // A white/cyan faceted fist: palm, four folded fingers and a crossing thumb.
   // Opaque facets keep the diamond readable in both renderers without a new material.
   const diamondFist = (u) => {
@@ -229,8 +173,6 @@
     return merge(...pieces);
   };
 
-  // Pick one face per published revision. The equipment fitting always gets a bare head.
-  const FACE = "masked"; // "masked", "bandana-down" or "block-glow"
   // Four fine voxels to a roster cell. Head pivot, crown and eye line stay in place.
   const sculpt = (k, closed) => {
     const unit = k.u / 4,
@@ -247,8 +189,8 @@
       return i;
     };
     const skin = paint(k.traits.skin), warm = paint("#b17a55"), mid = paint("#956447"), shade = paint("#794a35"), eyeBag = paint("#633829");
-    const brows = paint("#37241f"), dark = paint("#23191b"), stubble = paint("#765344"), fleck = paint("#503d37"), light = paint("#8f644b");
-    const black = paint("#0c1719"), rim = paint("#0caa61", 0.42), green = paint("#13dd79", 0.55), mint = paint("#47ff99", 0.78), white = paint("#f1fff4", 0.89);
+    const brows = paint("#37241f"), dark = paint("#23191b"), stubble = paint("#5a3d31"), fleck = paint("#523629"), light = paint("#7b553f");
+    const black = paint("#0c1719"), rim = paint("#0c6a5c", 0.2), green = paint("#1aa586", 0.32), mint = paint("#4ad4a8", 0.42), white = paint("#f1fff4", 0.89);
     const sclera = paint("#dfceb2", 0.12), gold = paint("#dd9a50");
     const cloth = paint("#191b23"), hem = paint("#343641"), fold = paint("#10121b"), edge = paint("#242733"), jade = paint("#11a066", 0.22);
     const box = (x, X, y, Y, z, Z, c) => {
@@ -262,8 +204,7 @@
       box(x, X, y, Y, z, Z, c);
       box(27 - X, 27 - x, y, Y, z, Z, c);
     };
-    const masked = FACE !== "bandana-down" && !k.traits.equipmentBare,
-      power = FACE === "block-glow";
+    const masked = false, power = false;
     // Skull, jaw and plane changes at the temples.
     for (let y = 0; y <= 27; y++) {
       const lo = y < 1 ? 4 : y < 3 ? 2 : y < 6 ? 1 : y < 23 ? 0 : y < 26 ? 2 : 5;
@@ -333,15 +274,16 @@
     box(5, 22, 5, 7, 23, 24, skin);
     box(8, 19, 0, 3, 23, 24, mid);
     // Tint just the surface of the cheeks and jaw. Keep the chin profile bare.
-    for (let y = 0; y <= 8; y++)
+    for (let y = 0; y <= 14; y++)
       for (let x = 0; x < 28; x++) {
         const a = Math.min(x, 27 - x);
         const line = a < 2 ? 8 : a < 4 ? 7 : a < 6 ? 6 : a < 8 ? 5 : a < 10 ? 4 : 3;
         for (let z = 14; z <= 24; z++) {
           const i = offset(x, y, z);
-          if (!grid.cells[i] || y > line || (grid.cells[i + 1] && grid.cells[i + stride] && grid.cells[i - stride])) continue;
+          const burn = a < 3 && z > 14 && z < 18;
+          if (!grid.cells[i] || (y > line && !burn) || z < 17 - y || (grid.cells[i + 1] && grid.cells[i + stride] && grid.cells[i - stride])) continue;
           const grain = (x * 13 + y * 17 + z * 7 + x * x * 2 + y * y * 3 + x * y) % 31;
-          grid.cells[i] = 1 + (grain < 6 ? fleck : y === line || grain > 23 ? light : stubble);
+          grid.cells[i] = 1 + (y === line || y > 11 ? light : grain < 6 ? fleck : stubble);
         }
       }
     box(8, 19, 4, 7, 24, 24, mid);
@@ -353,38 +295,6 @@
     box(10, 17, 4, 4, 24, 24, dark);
     box(11, 16, 3, 3, 24, 24, shade);
     box(12, 15, 2, 2, 24, 24, stubble);
-    if (!k.traits.equipmentBare) {
-      // A tied kerchief, folded down around the neck or pulled over the bridge.
-      const h = masked ? 0 : -9;
-      if (!masked) box(1, 26, -4, 1, 1, 10, fold);
-      box(0, 27, h + 6, h + 10, 0, 2, cloth);
-      duo(0, 1, h + 6, h + 9, 2, 16, fold);
-      duo(0, 1, h + 8, h + 9, 1, 12, edge);
-      box(11, 16, h + 6, h + 11, -3, 0, fold);
-      box(12, 16, h + 7, h + 10, -4, -3, hem);
-      for (let i = 0; i < 10; i++) {
-        box(15 + (i >> 1), 18 + (i >> 1), h + 7 - i, h + 7 - i, -4, -2, cloth);
-        if (i < 7) box(10 - (i >> 1), 12 - (i >> 1), h + 7 - i, h + 7 - i, -5, -3, edge);
-      }
-      for (let x = 0; x <= 27; x++) {
-        const a = Math.min(x, 27 - x),
-          z = a < 2 ? 21 : a < 4 ? 24 : a < 7 ? 26 : a < 10 ? 27 : a < 12 ? 28 : 29;
-        const high = masked ? (a < 5 ? 9 : a < 9 ? 10 : a < 12 ? 11 : 12) : a < 3 ? 3 : a < 5 ? 2 : a < 8 ? 0 : -2;
-        const low = masked ? Math.max(-6, 5 - Math.floor(0.86 * a)) : Math.max(-7, -2 - Math.floor(0.43 * a));
-        for (let y = low; y <= high; y++) {
-          const d = high - y,
-            line = (y + Math.floor(a * 0.46) + 16) % 6;
-          const c = d === 0 ? hem : d === 1 ? edge : y === low ? fold : line === 1 ? edge : line === 0 ? fold : cloth;
-          const depth = z - (d > 6 ? 1 : 0) - (line === 0 && d > 2 ? 1 : 0);
-          box(x, x, y, y, a < 2 ? 10 : a < 4 ? 17 : 21, depth, c);
-        }
-      }
-      if (masked) {
-        // Small stitched glint on the kerchief.
-        box(19, 20, 4, 5, 27, 28, jade);
-        box(21, 21, 6, 6, 27, 27, gold);
-      }
-    }
     return voxelGeometry(v, { unit, rects: true, palette, emissive, origin: { x: -14 * unit, y: 0, z: -12 * unit } });
   };
 
@@ -402,7 +312,7 @@
       noPupils: true,
       fur: CHARCOAL,
       height: 1.08,
-      eyeColor: "#1bcd6e",
+      eyeColor: "#1aa586",
       eyeGlow: 1,
       face: "nose",
       hatY: 9,
@@ -418,181 +328,155 @@
       ]
     },
     dress: {
-      hatNodes(k) {
-        // One removable mesh on the same quarter-cell grid as the face.
-        const palette = ["#95162a", "#c31c30", "#e32935", "#fc4941", "#bec8d6", "#eeeae0", "#fffaf0"];
-        const [wine, ruby, red, bright, grey, wool, snow] = palette.map((_, i) => i);
-        const grid = { x0: -18, y0: 20, z0: -17, nx: 48, ny: 28, nz: 34 };
-        grid.cells = new Uint16Array(grid.nx * grid.ny * grid.nz);
-        // Rounded courses of cloth, with the tip folding back down over one ear.
-        const layer = (x, y, z, w, d, cut, color, side = color) => {
-          for (let i = -w; i < w; i++) {
-            const edge = Math.min(i + w, w - i - 1);
-            const r = Math.max(1, d - Math.max(0, cut - edge));
-            const at = ((x + i - grid.x0) * grid.ny + y - grid.y0) * grid.nz + z - grid.z0;
-            grid.cells.fill(1 + (edge < cut ? side : color), at - r, at + r);
-          }
-        };
-        for (const [y, x, w, d] of [
-          [28, 0, 15, 13], [30, 0, 15, 13], [32, 1, 14, 12], [34, 2, 13, 11],
-          [36, 4, 12, 10], [38, 6, 11, 9], [40, 9, 10, 8], [42, 11, 9, 6], [44, 12, 6, 4]
-        ]) {
-          layer(x, y, 0, w, d, 4, red, ruby);
-          layer(x, y + 1, 0, w, d, 4, y === 28 ? wine : y === 44 ? bright : red, ruby);
-        }
-        for (let i = 0; i < 10; i++) {
-          const r = 6 - Math.floor(i / 2);
-          layer(16 + Math.round(i * 0.78), 43 - i, 2 + (i >> 1), r, r, 2, red, ruby);
-        }
-        // Rolled fleece with a scalloped lower edge and a cool shadow underneath.
-        for (let y = 21; y <= 28; y++) {
-          const inset = y === 21 || y === 28 ? 1 : 0;
-          layer(0, y, 0, 17 - inset, 16 - inset, 5, y === 21 ? grey : y < 26 ? wool : snow);
-        }
-        for (let x = -9; x <= 9; x += 6) {
-          layer(x, 21, 0, 2, 16, 0, wool);
-          layer(x, 27, 0, 2, 17, 0, snow);
-          layer(x, 26, 0, 2, 17, 0, wool);
-        }
-        // Snowball at the end of the fold.
-        for (let i = -5; i <= 5; i++) {
-          const r = [6, 6, 5, 5, 4, 2][Math.abs(i)];
-          layer(23, 30 + i, 6, r, r, r > 3 ? 3 : 1, i < -3 ? grey : i < 1 ? wool : snow);
-        }
-        const hat = voxelGeometry({ box: () => grid }, { unit: k.u / 4, rects: true, palette });
-        addChild(k.parts.head, createNode({ geometry: hat }));
-      },
       extras(k) {
         k.parts.dog = cat(k);
         addChild(k.root, k.parts.dog);
       },
       model(k) {
-        const H = BL.heroBody,
-          S = H.trunk(false), u = k.u;
-        const coal = "#1d222b", ink = "#10161c", leather = "#533932", bronze = "#bb7943", brass = "#f5bc63";
-        const teal = "#0b694f", pine = "#143a38", steel = "#83939b", frost = "#dce2dc";
+        const H = BL.heroBody, u = k.u, skin = k.traits.skin, front = H.FRONT, rear = [0, 0, -1];
+        const navy = "#1b2947", deep = "#121c33", lapel = "#24355a", seam = "#0c1427", trouser = "#192642", crease = "#22325a";
+        const shirt = "#f3f5f8", fold = "#cfd6e2", silk = "#f07818", weave = "#c4560c", black = "#14151b", shine = "#343846";
+        const horn = "#0d1328", steel = "#c3ccd6", steelDark = "#7d8896", brass = "#f0bd63", bronze = "#a8793c";
+        const T = H.trunk(false);
         const body = H.build(k, {
-          skin: k.traits.skin,
-          torso: S.heights.slice(1).map((y) => (y > S.top ? k.traits.skin : y < 4 ? "#303641" : coal)),
-          legs: "#272633",
-          belt: { color: leather },
-          cuffs: { wrap: ink, wrapDark: coal, trim: GREEN },
-          boot: {
-            color: "#201e25",
-            sole: teal,
-            detail(g) {
-              H.loft(g, [[-4.14, 1.76, 2.18, 0.45], [-4.44, 1.76, 2.18, 0.45], [-4.64, 1.76, 2.18, 0.45]], [leather, bronze]);
+          skin: trouser, hands: [skin, skin], legs: trouser,
+          torso: T.heights.slice(1).map((y) => (y > T.top ? skin : y < 2 ? trouser : navy))
+        });
+        // The jacket: its own rings, a little off the trunk, wide and square at the shoulder and drawn in at the waist.
+        const J = [[1.9, 3.68, 2.32, 0.75], [3, 3.58, 2.3, 0.75], [4.2, 3.72, 2.36, 0.8, 0, 0.03], [5.5, 4.08, 2.5, 1, 0, 0.15], [6.9, 4.5, 2.6, 1.1, 0, 0.19],
+          [7.85, 4.56, 2.5, 0.95, 0, 0.09], [8.3, 4.2, 2.3, 0.85], [8.72, 2.35, 2, 0.7]];
+        const ring = (y, i) => {
+          let n = 1;
+          while (n < J.length - 1 && J[n][0] < y) n++;
+          const a = J[n - 1], b = J[n], t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
+          return (a[i] || 0) + ((b[i] || 0) - (a[i] || 0)) * t;
+        };
+        const on = (x, y, off = 0) => [x, y, ring(y, 5) + ring(y, 2) - Math.max(0, Math.abs(x) - ring(y, 1) + ring(y, 3)) + off];
+        const g = geometry();
+        H.loft(g, J, navy);
+        // Heights where the chest bends, so cloth laid on it bends there too.
+        const rows = (y0, y1, more = []) => [y0, ...[...J.map((r) => r[0]), ...more].filter((y) => y > y0 + 0.02 && y < y1 - 0.02), y1].sort((a, b) => a - b);
+        const curve = (points) => (y) => {
+          let n = 1;
+          while (n < points.length - 1 && points[n][0] < y) n++;
+          const [a, b] = [points[n - 1], points[n]];
+          return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
+        };
+        // A strip of cloth between two edges, standing `off` the jacket, with its outer edge turned down to it.
+        const strip = (ys, inner, outer, off, color, side = 0, edge = null) => {
+          for (let i = 1; i < ys.length; i++) {
+            const a = ys[i - 1], b = ys[i], s = side || 1, l = side ? inner : (y) => -outer(y);
+            H.poly(g, [on(s * l(a), a, off), on(s * outer(a), a, off), on(s * outer(b), b, off), on(s * l(b), b, off)], color, front);
+            if (edge) for (const line of [inner, outer]) {
+              const way = line === outer ? s : -s;
+              H.poly(g, [on(s * line(a), a, off), on(s * line(b), b, off), on(s * line(b), b, -0.02), on(s * line(a), a, -0.02)], edge, [way, 0, 0]);
             }
           }
-        });
-        const g = geometry(), front = H.FRONT, rear = [0, 0, -1];
-        const panel = (x, y, z, w, h, depth, paint, edge = ink, glow = 0) =>
-          H.slab(g, H.rect(x - w / 2, x + w / 2, y - h / 2, y + h / 2, z, Math.min(w, h) * 0.15), front, depth, 0.88, paint, edge, glow);
-        const wrap = (row, colors, n) => {
-          for (let i = 1; i < row.length; i++)
-            for (let j = 0; j < colors.length; j++)
-              H.both(g, [row[i - 1][j], row[i - 1][j + 1], row[i][j + 1], row[i][j]], colors[j], n === rear ? colors[j] : ink);
         };
-        // A cross-body strap of dark hide with a narrow copper welt.
-        wrap(
-          [2.12, 2.32, ...S.heights.filter((y) => y > 2.12 && y <= S.top)].map((y) =>
-            [-0.76, -0.59, 0.57, 0.72].map((dx) => {
-              const x = -2.8 + (y - 2.12) * 0.92 + dx;
-              return [x, y, S.face(Math.min(2.47, Math.abs(x)), y, 1) + 0.22 + S.beltOut(y)];
-            })
-          ),
-          [bronze, leather, bronze],
-          front
-        );
-        // Folds running from shoulder to collar.
-        wrap(
-          [
-            [[-3.7, 8, 1.4], [-2.6, 8.3, 2.4], [0.1, 8.5, 2.32], [3.4, 8.7, 1.72], [5.45, 8.15, 0.95]],
-            [[-3.96, 7.35, 1.98], [-2.7, 7.21, 2.87], [-0.1, 6.3, 3.12], [3.14, 7.3, 2.86], [5.8, 7.8, 1.2]],
-            [[-3.73, 7.15, 2.04], [-2.53, 6.97, 2.96], [-0.12, 6.05, 3.11], [3.14, 7.04, 2.9], [5.7, 7.52, 1.25]]
-          ],
-          [pine, teal, pine, teal],
-          front
-        );
-        // The cloak hangs clear of the belt, then breaks up into square embers.
-        const at = (x, y) => {
-          const flare = (8.45 - y) * Math.max(0, Math.abs(x) - 2.5);
-          return [x + Math.sign(x) * 0.041 * flare, y, -2.56 - 0.19 * (8.45 - y) + 0.024 * flare - (Math.abs(x) === 3.6 ? 0.46 : 0)];
-        };
-        H.both(g, [[-4, 8.45, -1.32], [4, 8.45, -1.32], at(4.9, 8.45), at(-4.9, 8.45)], teal);
-        const xs = [-4.9, -4.6, -3.6, -2.5, 2.5, 3.6, 4.6, 4.9];
-        wrap([8.45, 6, 2, -1.9].map((y) => xs.map((x) => at(x, y))), [GREEN, teal, pine, ink, pine, teal, GREEN], rear);
-        H.loft(g, [[8.64, 3.37, 2.59, 0.71], [8.04, 4.7, 2.79, 0.68], [7.6, 4.7, 2.84, 0.65]], [pine, teal]);
-        for (let j = 0; j < 14; j++) {
-          const x = -4.9 + j * 0.7,
-            y = -1.9 - [0.2, 0.9, 0.9, 1.6, 1.6, 2.3, 2.3, 2.3, 1.6, 2.3, 0.9, 1.6, 0.2, 0.2][j];
-          const quad = (a, b, c, d, col) => H.both(g, [at(a, c), at(b, c), at(b, d), at(a, d)], col);
-          quad(x, x + 0.7, -1.9, y, j < 2 || j > 11 ? teal : j < 4 || j > 9 ? pine : ink);
-          quad(x, x + 0.7, y, y - 0.21, GREEN);
-          if ([1, 3, 9, 11, 12].includes(j)) quad(x + 0.12, x + 0.58, y - 0.35, y - 0.81, j === 11 ? brass : GREEN);
+        const CLOSE = 3.35, open = curve([[CLOSE, 0], [5.5, 0.92], [7.2, 1.42], [8.72, 1.72]]);
+        const out = curve([[CLOSE, 0.34], [4.2, 1.12], [5.5, 2.1], [6.9, 2.92]]);
+        strip(rows(CLOSE, 8.72, [7.2]), open, open, 0.03, shirt);
+        // The tie, with a woven stripe, then its knot and dimple.
+        const tie = curve([[CLOSE, 0.42], [4.4, 0.62], [7.8, 0.36]]), tieRows = rows(CLOSE - 0.02, 7.8, [4.4]);
+        strip(tieRows, tie, (y) => Math.min(tie(y), open(y) + 0.02), 0.16, silk, 0, weave);
+        for (let y = 4.15; y < 7.4; y += 0.66) {
+          const w = Math.min(tie(y), open(y)) - 0.03, lift = w * 0.55, p = (x, a) => on(x, a, 0.19);
+          H.poly(g, [p(-w, y - lift), p(w, y + lift), p(w, y + lift + 0.17), p(-w, y - lift + 0.17)], "#b8480a", front);
         }
-        const size = 0.119;
-        for (let row = 0; row < BITCOIN.length; row++)
-          for (const run of BITCOIN[row].matchAll(/#+/g)) {
-            const x = (BITCOIN[row].length / 2 - run.index) * size,
-              end = x - run[0].length * size,
-              y = 6.65 - row * size;
-            const p = (a, b) => [a, b, at(a, b)[2] - 0.035];
-            H.poly(g, [p(x, y), p(end, y), p(end, y - size), p(x, y - size)], row < 17 ? "#77ffba" : GREEN, rear, 0.36);
-          }
-        // A square lantern slung low, with the amber eyes of the cat.
-        panel(-0.05, 1.54, 2.24, 1.91, 1.46, 0.4, bronze, leather);
-        panel(-0.05, 1.54, 2.64, 1.34, 0.94, 0.1, ink);
-        panel(-0.05, 1.54, 2.75, 0.46, 0.46, 0.07, GREEN, pine, 0.65);
-        for (const x of [-2.56, 1.78, 2.79]) panel(x, 1.53, 2.21, 0.45, 1.8, 0.23, leather);
-        panel(-2.42, 0.6, 2.4, 1.76, 2.36, 0.92, ink, leather);
-        panel(-2.42, 0.6, 3.32, 1.33, 1.65, 0.1, "#ff921e", bronze, 0.76);
-        panel(-2.42, 0.58, 3.44, 0.51, 0.86, 0.04, "#ffe894", brass, 1);
-        for (const y of [-0.44, 1.64]) panel(-2.42, y, 3.24, 1.92, 0.34, 0.27, brass, bronze);
-        for (const x of [-2.98, -1.86]) panel(x, 0.6, 3.43, 0.13, 1.9, 0.08, bronze);
-        // Pin, cut as an isometric block.
-        const block = (x, y, z, r) => {
-          const pts = Array.from({ length: 6 }, (_, i) => [x + Math.sin((i * Math.PI) / 3) * r, y + Math.cos((i * Math.PI) / 3) * r, z]);
-          H.slab(g, pts.map(([a, b]) => [x + 1.24 * (a - x), y + 1.24 * (b - y), z - 0.48]), front, 0.44, 0.9, brass, bronze);
-          for (const i of [1, 3, 5])
-            H.poly(g, [[x, y, z], pts[i], pts[(i + 1) % 6], pts[(i + 2) % 6]], [JADE, DEEP_JADE, "#65ffa7"][i >> 1], front, 0.2);
-        };
-        block(2.42, 6.59, 3.5, 1);
+        H.slab(g, [[-0.36, 7.68], [0.36, 7.68], [0.56, 8.42], [-0.56, 8.42]].map(([x, y]) => [x, y, 2.42]), front, 0.42, 0.82, silk, weave);
+        for (const s of [-1, 1]) {
+          // Peak lapels: a broad blade up to a point, and the collar above it round to the nape.
+          strip(rows(CLOSE, 6.9), open, out, 0.3, lapel, s, seam);
+          const peak = [[open(6.9), 6.9], [out(6.9), 6.9], [3.42, 7.62], [2.2, 7.22], [open(7.22), 7.22]].map(([x, y]) => on(s * x, y, 0.3));
+          H.poly(g, peak, lapel, front);
+          for (let i = 1; i < 4; i++) H.poly(g, [peak[i], peak[i + 1], ...[peak[i + 1], peak[i]].map(([x, y]) => on(x, y, -0.02))], seam, i === 1 ? [s, -1, 0] : [0, 1, 0]);
+          strip(rows(7.3, 8.72), open, curve([[7.3, 2.18], [7.85, 2.62], [8.72, 2.5]]), 0.33, navy, s, seam);
+          // The shirt's collar points, either side of the knot.
+          const tip = [[0.2, 9.12], [1.62, 9.2], [1.78, 8.5], [1.2, 7.72], [0.62, 8.36]].map(([x, y]) => [s * x, y, 2.36 - (y - 7.7) * 0.2]);
+          H.slab(g, tip, front, 0.24, 0.96, shirt, fold);
+        }
+        // Stand collars: the shirt's, then the jacket's lower behind it and open at the front.
+        H.loft(g, [[8.5, 2.2, 1.9, 0.65], [9.28, 2.16, 1.86, 0.65]], shirt, [false, true]);
+        const nape = [[1.75, 2.24], [2.44, 1.5], [2.5, -1.45], [1.75, -2.24], [-1.75, -2.24], [-2.5, -1.45], [-2.44, 1.5], [-1.75, 2.24]];
+        for (let i = 1; i < nape.length; i++) {
+          const [a, b] = [nape[i - 1], nape[i]], up = (i > 1 && i < 7) ? 9 : 8.86;
+          H.both(g, [[a[0] * 1.06, 8.3, a[1] * 1.06], [b[0] * 1.06, 8.3, b[1] * 1.06], [b[0], up, b[1]], [a[0], up, a[1]]], navy, deep);
+        }
+        // The jacket's skirt: cut away under the button at the front, vented at the back.
+        const hem = [[2.35, 3.66, 2.34], [0.9, 3.95, 2.46], [-0.6, 4.08, 2.54], [-1.95, 4.12, 2.6]];
+        const cutaway = [0.02, 0.2, 0.55, 1.35], c = 0.75;
+        for (const s of [-1, 1]) for (let r = 1; r < hem.length; r++) {
+          const at = (i) => {
+            const [y, x, z] = hem[i], low = i === 3 ? 0.4 : 0;
+            return [[s * cutaway[i], y + low, z], [s * 2.1, y + low * 0.1, z], [s * (x - c), y, z], [s * x, y, z - c], [s * x, y, c - z], [s * (x - c), y, -z], [s * [0, 0.03, 0.08, 0.16][i], y, -z]];
+          };
+          const a = at(r - 1), b = at(r);
+          for (let i = 1; i < a.length; i++) H.both(g, s > 0 ? [a[i], a[i - 1], b[i - 1], b[i]] : [a[i - 1], a[i], b[i], b[i - 1]], navy, seam);
+          H.both(g, [a[0], b[0], [b[0][0], b[0][1], b[0][2] - 0.22], [a[0][0], a[0][1], a[0][2] - 0.22]], seam);
+        }
+        // Buttons, flap pockets, and a folded square in the breast pocket over the heart.
+        const button = (x, y, z) => H.slab(g, H.rect(x - 0.2, x + 0.2, y - 0.2, y + 0.2, z, 0.12), front, 0.12, 0.8, steelDark, horn);
+        button(0.12, 3.02, on(0, 3.02)[2]);
+        button(0.42, 1.55, 2.4);
+        for (const s of [-1, 1]) H.slab(g, H.rect(s * 2.3 - 0.8, s * 2.3 + 0.8, 0.42, 0.94, 2.46, 0.08), front, 0.14, 0.95, lapel, seam);
+        const pocket = (pts, off, color, edge) => H.slab(g, pts.map(([x, y]) => [x, y, on(0, y, off)[2]]), front, 0.1, 0.96, color, edge);
+        pocket([[2.62, 5.75], [3.44, 5.8], [3.44, 6.22], [2.62, 6.17]], 0.04, shirt, fold);
+        pocket([[2.46, 5.52], [3.58, 5.58], [3.58, 5.9], [2.46, 5.84]], 0.07, lapel, seam);
+        // The block of the old brooch, now a pin on the lapel.
+        const [px, py, pz] = on(2.02, 6.35, 0.46), r = 0.36;
+        const hex = Array.from({ length: 6 }, (_, i) => [px + Math.sin((i * Math.PI) / 3) * r, py + Math.cos((i * Math.PI) / 3) * r, pz]);
+        H.slab(g, hex.map(([a, b]) => [px + 1.35 * (a - px), py + 1.35 * (b - py), pz - 0.17]), front, 0.14, 0.92, brass, bronze);
+        for (const i of [1, 3, 5]) H.poly(g, [[px, py, pz], hex[i], hex[(i + 1) % 6], hex[(i + 2) % 6]], [JADE, DEEP_JADE, "#65ffa7"][i >> 1], front, 0.2);
+        // Back seam.
+        for (let i = 1; i < J.length - 1; i++) {
+          const line = (y) => ring(y, 5) - ring(y, 2) - 0.012, [a, b] = [J[i - 1][0], J[i][0]];
+          H.poly(g, [[-0.04, a, line(a)], [0.04, a, line(a)], [0.04, b, line(b)], [-0.04, b, line(b)]], deep, rear);
+        }
         body.torso = merge(body.torso, H.scaled(g, u));
-        // The layered silver mantle, cut from pale wool.
-        const shoulder = geometry();
-        H.loft(
-          shoulder,
-          [[0.43, 1.15, 1.25, 0.5], [-0.65, 2.03, 2.08, 0.77], [-1.78, 2.21, 2.22, 0.69], [-2.2, 2.16, 2.23, 0.64], [-2.56, 2.09, 2.17, 0.6]],
-          [frost, steel, GREEN, pine]
-        );
-        for (let i = 0; i < 14; i++) {
-          const t = (i * Math.PI) / 7,
-            a = Math.sin(t),
-            b = Math.cos(t);
-          const pt = (r, y, w) => [r * a + b * w, y, r * b - a * w];
-          const tip = pt(2.51, -1.32 - (i % 3) * 0.37, 0.25),
-            ridge = pt(2.4, -0.66, 0);
-          const top = pt(1.11, 0.43, 0);
-          for (const side of [-1, 1]) {
-            const mid = pt(2.16, -0.41, 0.58 * side);
-            H.poly(shoulder, [top, mid, ridge], side > 0 ? frost : "#b2bfc5", [a, 0.6, b]);
-            H.poly(shoulder, [mid, ridge, tip], side > 0 ? "#c7d2d4" : steel, [a, 0.32, b]);
+        body.back += 0.15 * u;
+
+        // Straight sleeves with a roped shoulder, then a shirt cuff with its link.
+        const tilt = Math.tan(0.2), arm = geometry();
+        H.loft(arm, [[0.02, 0.9, 1, 0.4, 0, 0, null, tilt], [-0.3, 1.45, 1.5, 0.55, 0, -0.05, null, tilt], [-1.1, 1.7, 1.75, 0.6, 0, -0.1, null, tilt], [-2.6, 1.62, 1.7, 0.55, 0, -0.35, null, tilt],
+          [-4.2, 1.5, 1.58, 0.5, 0, -0.68], [-5, 1.32, 1.42, 0.45, 0, -0.9], [-5.55, 1.05, 1.15, 0.4, 0, -1]], navy);
+        body.arm = body.armL = H.scaled(arm, u);
+        const sleeve = (side) => {
+          const f = geometry();
+          H.loft(f, [[1.25, 0.98, 1.05, 0.45], [0.8, 1.36, 1.44, 0.5], [-1.2, 1.5, 1.56, 0.5], [-4.02, 1.52, 1.56, 0.48]], navy);
+          H.loft(f, [[-3.95, 1.42, 1.46, 0.45], [-4.62, 1.44, 1.48, 0.45]], shirt);
+          for (let i = 0; i < 3; i++) H.slab(f, [[side * 1.51, -2.62 - i * 0.44, -0.98], [side * 1.51, -2.62 - i * 0.44, -0.7], [side * 1.51, -2.9 - i * 0.44, -0.7], [side * 1.51, -2.9 - i * 0.44, -0.98]], [side, 0, 0], 0.07, 0.8, steelDark, horn);
+          H.slab(f, [[side * 1.42, -4.16, -0.95], [side * 1.42, -4.16, -0.6], [side * 1.42, -4.5, -0.6], [side * 1.42, -4.5, -0.95]], [side, 0, 0], 0.1, 0.8, brass, bronze);
+          if (side > 0) {
+            // A steel watch with a green dial, worn on the left over the cuff's edge.
+            H.loft(f, [[-4.5, 1.5, 1.54, 0.48], [-4.98, 1.5, 1.54, 0.48]], steelDark);
+            const dial = (r, x) => Array.from({ length: 8 }, (_, i) => [x, -4.72 + Math.cos((i + 0.5) * Math.PI / 4) * r, 0.1 + Math.sin((i + 0.5) * Math.PI / 4) * r]);
+            H.slab(f, dial(0.62, 1.48), [1, 0, 0], 0.22, 0.92, steel, steelDark);
+            H.poly(f, dial(0.42, 1.712), DEEP_JADE, [1, 0, 0]);
+            H.poly(f, [[1.722, -4.74, 0.06], [1.722, -4.74, 0.14], [1.722, -4.4, 0.14], [1.722, -4.4, 0.06]], shirt, [1, 0, 0]);
+            H.poly(f, [[1.722, -4.76, 0.08], [1.722, -4.68, 0.08], [1.722, -4.68, 0.36], [1.722, -4.76, 0.36]], shirt, [1, 0, 0]);
           }
-        }
-        body.armL = merge(body.armL, H.scaled(shoulder, u));
-        const band = geometry();
-        H.loft(
-          band,
-          [
-            [-3.36, 1.62, 1.71, 0.56, 0, -0.39],
-            [-3.58, 1.65, 1.77, 0.56, 0, -0.47],
-            [-4.27, 1.6, 1.71, 0.55, 0, -0.63],
-            [-4.43, 1.57, 1.68, 0.55, 0, -0.73]
-          ],
-          [bronze, ink, bronze]
-        );
-        body.arm = merge(body.arm, H.scaled(band, u));
+          return H.scaled(f, u);
+        };
+        body.forearm = sleeve(-1);
+        body.forearmL = sleeve(1);
+
+        // Pressed trousers over polished cap-toe shoes.
+        const leg = (side) => {
+          const l = geometry(), cx = -side * 0.045;
+          const cloth = [[0, 1.705, 1.9, 0.5, cx], [-1.6, 1.74, 1.98, 0.52, 0, 0.03], [-3.8, 1.6, 1.84, 0.48, 0, 0.03], [-6.1, 1.5, 1.74, 0.45], [-7.02, 1.53, 1.82, 0.45, 0, 0.06]];
+          H.loft(l, cloth, trouser);
+          for (let i = 1; i < cloth.length; i++) {
+            const [a, b] = [cloth[i - 1], cloth[i]], z = (q) => (q[5] || 0) + q[2] + 0.015;
+            H.poly(l, [[-0.05, a[0], z(a)], [0.05, a[0], z(a)], [0.05, b[0], z(b)], [-0.05, b[0], z(b)]], crease, front);
+          }
+          H.loft(l, [[-7.9, 1.6, 2.78, 0.5, 0, 0.92], [-7.68, 1.6, 2.78, 0.5, 0, 0.92]], "#07080b");
+          H.loft(l, [[-7.68, 1.5, 2.68, 0.55, 0, 0.92], [-7.2, 1.46, 2.6, 0.6, 0, 0.88], [-6.86, 1.32, 1.7, 0.5, 0, 0.12]], [black, black]);
+          H.loft(l, [[-7.66, 1.54, 0.62, 0.5, 0, 3.02], [-7.17, 1.47, 0.58, 0.55, 0, 2.94]], shine);
+          for (const y of [0, 1, 2]) H.slab(l, H.rect(-0.42, 0.42, -0.045, 0.045, 0).map(([x, t]) => [x, -7.12 + y * 0.085 + t * 0.5, 2.36 - y * 0.24 - t]), [0, 0.9, 0.42], 0.05, 0.9, shine);
+          return H.scaled(l, u);
+        };
+        body.leg = leg(-1);
+        body.legL = leg(1);
         body.headOpen = sculpt(k, false);
         body.headClosed = sculpt(k, true);
         return body;
@@ -653,35 +537,6 @@
         v.set(2, 0, 6, shadow);
         v.set(4, 0, 6, shadow);
         v.fill(2, 4, 1, 1, 6, 6, k.color("#805842"));
-
-        if (k.traits.equipmentBare) return;
-        const cloth = k.color(CHARCOAL), fold = k.color("#101010"), edge = k.color("#343434");
-        // The kerchief crests over the nose and drops to a point below the chin.
-        v.fill(0, 6, 1, 2, 6, 6, cloth);
-        v.fill(1, 5, 0, 0, 6, 6, cloth);
-        v.fill(2, 4, -1, -1, 6, 6, edge);
-        v.set(3, -2, 6, cloth);
-        v.fill(2, 4, 1, 2, 7, 7, cloth);
-        v.set(3, 3, 6, edge);
-        v.set(3, 2, 7, edge);
-        v.set(3, 0, 7, fold);
-        for (const x of [0, 6]) {
-          v.set(x, 1, 6, edge);
-          v.set(x === 0 ? 1 : 5, 0, 6, edge);
-          // The tie passes under each ear and rises again at the nape.
-          v.fill(x, x, 1, 2, 4, 5, cloth);
-          v.fill(x, x, 1, 1, 2, 3, fold);
-          v.fill(x, x, 2, 2, 0, 1, cloth);
-        }
-        v.fill(0, 6, 2, 2, 0, 0, cloth);
-        v.fill(2, 3, 2, 3, -1, -1, fold);
-        v.fill(2, 3, 2, 2, -2, -2, edge);
-        // Two ends emerge from opposite sides of the knot, with one hanging lower.
-        v.fill(2, 4, 1, 1, -2, -2, cloth);
-        v.fill(4, 5, 0, 0, -2, -2, cloth);
-        v.set(5, -1, -2, edge);
-        v.fill(1, 2, 1, 1, -3, -3, cloth);
-        v.set(1, 0, -3, edge);
       }
     }
   });
