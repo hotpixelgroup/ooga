@@ -189,7 +189,7 @@
       return i;
     };
     const skin = paint(k.traits.skin), warm = paint("#b17a55"), mid = paint("#956447"), shade = paint("#794a35"), eyeBag = paint("#633829");
-    const brows = paint("#37241f"), dark = paint("#23191b"), stubble = paint("#5a3d31"), fleck = paint("#523629"), light = paint("#7b553f");
+    const brows = paint("#37241f"), dark = paint("#23191b"), stubble = paint("#7e5842"), fleck = paint("#7a553e"), light = paint("#8f6449");
     const black = paint("#0c1719"), rim = paint("#0c6a5c", 0.2), green = paint("#1aa586", 0.32), mint = paint("#4ad4a8", 0.42), white = paint("#f1fff4", 0.89);
     const sclera = paint("#dfceb2", 0.12), gold = paint("#dd9a50");
     const cloth = paint("#191b23"), hem = paint("#343641"), fold = paint("#10121b"), edge = paint("#242733"), jade = paint("#11a066", 0.22);
@@ -528,7 +528,7 @@
         return true;
       },
       mark(k, v) {
-        const stubble = k.color("#785a45"), shadow = k.color("#684c3d");
+        const stubble = k.color("#8e674c"), shadow = k.color("#866048");
         for (const x of [0, 6]) {
           v.fill(x, x, 0, 0, 2, 5, stubble);
           v.set(x, 1, 4, stubble);
